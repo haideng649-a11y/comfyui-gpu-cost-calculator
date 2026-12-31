@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ComfyUI &amp; AI Batch Generation Cost Calculator (2027) — RunPod vs Vast.ai vs RunningHub vs Fal vs Local GPU</title>
+  <meta name="description" content="Free interactive 2027 calculator comparing real monthly costs for ComfyUI, FLUX, and AI video batch generation across RunPod, Vast.ai, RunningHub, Fal.ai, Replicate, and local RTX 4090/5090 GPUs—including idle overhead, cold starts, storage, and electricity." />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-2: #19233d;
+      --border: #273459;
+      --text: #e8eefc;
+      --muted: #9aa9cc;
+      --accent: #4f8cff;
+      --accent-2: #2dd4bf;
+      --warn: #fbbf24;
+      --good: #34d399;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(180deg, #090e1c 0%, #0f172a 100%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    a { color: #7cb3ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 18px 60px;
+    }
+    header {
+      margin-bottom: 22px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(79, 140, 255, 0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(79, 140, 255, 0.35);
+    }
+    .badge.green {
+      background: rgba(52, 211, 153, 0.12);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3.2vw, 32px);
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 820px;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+    .preset-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: var(--panel-2);
+    }
+    .preset-btn.active {
+      border-color: var(--accent-2);
+      background: rgba(45, 212, 191, 0.1);
+      box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35);
+    }
+    .preset-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .preset-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .field {
+      margin-bottom: 13px;
+    }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #cbd5f5;
+      margin-bottom: 5px;
+    }
+    .field label span.val {
+      color: var(--accent-2);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1224;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #cbd5f5;
+      margin: 10px 0 14px;
+      cursor: pointer;
+    }
+    details {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-size: 13px;
+      color: #93c5fd;
+      font-weight: 600;
+    }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--good);
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .btn {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    tr.winner {
+      background: rgba(52, 211, 153, 0.08);
+    }
+    .bar-bg {
+      margin-top: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #0b1224;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+    tr.winner .bar-fill {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+    .pill.best {
+      background: rgba(52, 211, 153, 0.2);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .disclosure {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(251, 191, 36, 0.07);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      font-size: 12.5px;
+      color: #fde68a;
+    }
+    footer {
+      margin-top: 28px;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge-row">
+        <span class="badge green">Free &amp; Open-Source · No Login</span>
+        <span class="badge" id="dateBadge">Verified Rates: 2027-01-01</span>
+        <span class="badge">Includes Idle Time + Storage + Electricity</span>
+      </div>
+      <h1>ComfyUI &amp; AI Batch Generation Cost Calculator</h1>
+      <p class="sub">
+        Stop comparing headline GPU hourly prices in a vacuum. Plug in your monthly batch volume, seconds per generation, VRAM tier, and realistic Pod idle overhead to see whether <strong>RunPod, Vast.ai, RunningHub, Fal.ai, Replicate, or buying a local RTX 4090/5090</strong> actually wins.
+      </p>
+    </header>
+
+    <div class="presets" id="presetBar"></div>
+
+    <div class="grid">
+      <section class="card" aria-label="Workload Inputs">
+        <h2>Workload Parameters</h2>
+
+        <div class="field">
+          <label for="monthlyOutputs">Monthly outputs (images / clips) <span class="val" id="vOutputs"></span></label>
+          <input id="monthlyOutputs" type="range" min="100" max="25000" step="100" />
+          <input id="monthlyOutputsNum" type="number" min="1" max="1000000" step="50" style="margin-top:6px" />
+        </div>
+
+        <div class="field">
+          <label for="secondsPerOutput">Active GPU seconds per output <span class="val" id="vSec"></span></label>
+          <input id="secondsPerOutput" type="range" min="1" max="300" step="1" />
+          <input id="secondsPerOutputNum" type="number" min="0.5" max="3600" step="0.5" style="margin-top:6px" />
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="vramTier">VRAM Tier</label>
+            <select id="vramTier">
+              <option value="24gb">24 GB (RTX 4090)</option>
+              <option value="48gb">48 GB (L40S / A40)</option>
+              <option value="80gb">80 GB (A100)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="megapixels">Output Megapixels</label>
+            <input id="megapixels" type="number" min="0.25" max="16" step="0.25" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="podIdleOverheadPct">Rented Pod idle / tweak overhead <span class="val" id="vIdle"></span></label>
+          <input id="podIdleOverheadPct" type="range" min="0" max="150" step="5" />
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="sessionsPerMonth">Sessions / month</label>
+            <input id="sessionsPerMonth" type="number" min="1" max="500" step="1" />
+          </div>
+          <div class="field">
+            <label for="storageGb">Persistent Volume (GB)</label>
+            <input id="storageGb" type="number" min="0" max="2000" step="10" />
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <input id="apiSupported" type="checkbox" />
+          <span>Workflow can run on flat per-output APIs (e.g., standard FLUX on Fal/Replicate; uncheck for custom ComfyUI ControlNet/LoRA graphs)</span>
+        </label>
+
+        <details>
+          <summary>Local GPU Break-Even &amp; Custom Rate Overrides</summary>
+          <div class="two-col" style="margin-top:10px">
+            <div class="field">
+              <label for="localGpuCapexUsd">Local GPU Cost ($)</label>
+              <input id="localGpuCapexUsd" type="number" min="0" max="30000" step="100" />
+            </div>
+            <div class="field">
+              <label for="amortizationMonths">Amortize (months)</label>
+              <input id="amortizationMonths" type="number" min="1" max="60" step="1" />
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="localGpuWatts">System Load (Watts)</label>
+              <input id="localGpuWatts" type="number" min="50" max="2500" step="25" />
+            </div>
+            <div class="field">
+              <label for="electricityPerKwhUsd">Power ($/kWh)</label>
+              <input id="electricityPerKwhUsd" type="number" min="0.01" max="1.5" step="0.01" />
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="falPerMpUsd">Fal.ai ($/MP)</label>
+              <input id="falPerMpUsd" type="number" min="0.001" max="5" step="0.001" />
+            </div>
+            <div class="field">
+              <label for="replicatePerOutputUsd">Replicate Flat ($/img)</label>
+              <input id="replicatePerOutputUsd" type="number" min="0.001" max="5" step="0.001" />
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="runpodRateOverride">RunPod Comm ($/hr)</label>
+              <input id="runpodRateOverride" type="number" min="0.05" max="20" step="0.01" />
+            </div>
+            <div class="field">
+              <label for="runninghubRateOverride">RunningHub ($/active hr)</label>
+              <input id="runninghubRateOverride" type="number" min="0.05" max="20" step="0.01" />
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card" aria-label="Cost Breakdown">
+        <h2>
+          <span>Real Monthly Cost Ranking</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:500">Lowest total monthly spend first</span>
+        </h2>
+
+        <div class="summary-strip">
+          <div class="kpi">
+            <div class="kpi-label">Cheapest Overall</div>
+            <div class="kpi-value" id="kpiWinner">—</div>
+            <div class="kpi-sub" id="kpiWinnerName">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Active GPU Compute</div>
+            <div class="kpi-value" id="kpiActiveHrs" style="color:#93c5fd">—</div>
+            <div class="kpi-sub" id="kpiPodHrs">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Local GPU Break-Even</div>
+            <div class="kpi-value" id="kpiBreakEven" style="color:var(--warn)">—</div>
+            <div class="kpi-sub" id="kpiPowerOnly">—</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="copyMdBtn" type="button">Copy Reddit Markdown Table</button>
+          <button class="btn" id="copyUrlBtn" type="button">Copy Shareable Scenario Link</button>
+          <button class="btn" id="resetBtn" type="button">Reset Defaults</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Platform / Approach</th>
+                <th class="num">Monthly Total</th>
+                <th class="num">Per Output</th>
+                <th>Verified Pricing Basis &amp; Link</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="disclosure">
+          <strong>Methodology &amp; Transparency:</strong> Default rates reflect official public docs verified on <span id="discDate">2027-01-01</span> (RunPod per-second Community/Secure/Serverless, Vast.ai median marketplace, RunningHub Global RH-coin active-second estimate, Fal.ai per-MP rounded up, Replicate per-output &amp; custom GPU/sec). Cloud prices change—use the overrides drawer to match live quotes. Some provider links may be marked as affiliate/referral links at zero extra cost to you; rankings are strictly sorted by math.
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <div>Built for <code>r/comfyui</code>, <code>r/StableDiffusion</code>, and <code>r/LocalLLaMA</code> builders. <a href="https://github.com/haideng649-a11y/comfyui-gpu-cost-calculator" target="_blank" rel="noopener noreferrer">Open-source on GitHub ↗</a> — zero tracking cookies, zero backend.</div>
+      <div>Spotted a stale price? <a href="https://github.com/haideng649-a11y/comfyui-gpu-cost-calculator/issues" target="_blank" rel="noopener noreferrer">Open an issue</a> or email <a href="mailto:haideng649@gmail.com">haideng649@gmail.com</a>.</div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script type="module">
+    import {
+      PRICING_SNAPSHOT_DATE,
+      PROVIDER_LINKS,
+      PRESETS,
+      DEFAULT_RATES,
+      calculateCosts,
+      buildMarkdownReport,
+    } from "./pricing_engine.js";
+
+    const state = {
+      ...PRESETS.flux_dev_1mp,
+      presetId: "flux_dev_1mp",
+      rates: { ...DEFAULT_RATES },
+    };
+
+    const els = {
+      presetBar: document.getElementById("presetBar"),
+      monthlyOutputs: document.getElementById("monthlyOutputs"),
+      monthlyOutputsNum: document.getElementById("monthlyOutputsNum"),
+      secondsPerOutput: document.getElementById("secondsPerOutput"),
+      secondsPerOutputNum: document.getElementById("secondsPerOutputNum"),
+      vramTier: document.getElementById("vramTier"),
+      megapixels: document.getElementById("megapixels"),
+      podIdleOverheadPct: document.getElementById("podIdleOverheadPct"),
+      sessionsPerMonth: document.getElementById("sessionsPerMonth"),
+      storageGb: document.getElementById("storageGb"),
+      apiSupported: document.getElementById("apiSupported"),
+      localGpuCapexUsd: document.getElementById("localGpuCapexUsd"),
+      amortizationMonths: document.getElementById("amortizationMonths"),
+      localGpuWatts: document.getElementById("localGpuWatts"),
+      electricityPerKwhUsd: document.getElementById("electricityPerKwhUsd"),
+      falPerMpUsd: document.getElementById("falPerMpUsd"),
+      replicatePerOutputUsd: document.getElementById("replicatePerOutputUsd"),
+      runpodRateOverride: document.getElementById("runpodRateOverride"),
+      runninghubRateOverride: document.getElementById("runninghubRateOverride"),
+      vOutputs: document.getElementById("vOutputs"),
+      vSec: document.getElementById("vSec"),
+      vIdle: document.getElementById("vIdle"),
+      kpiWinner: document.getElementById("kpiWinner"),
+      kpiWinnerName: document.getElementById("kpiWinnerName"),
+      kpiActiveHrs: document.getElementById("kpiActiveHrs"),
+      kpiPodHrs: document.getElementById("kpiPodHrs"),
+      kpiBreakEven: document.getElementById("kpiBreakEven"),
+      kpiPowerOnly: document.getElementById("kpiPowerOnly"),
+      resultsBody: document.getElementById("resultsBody"),
+      copyMdBtn: document.getElementById("copyMdBtn"),
+      copyUrlBtn: document.getElementById("copyUrlBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      toast: document.getElementById("toast"),
+    };
+
+    document.getElementById("dateBadge").textContent = `Verified Rates: ${PRICING_SNAPSHOT_DATE}`;
+    document.getElementById("discDate").textContent = PRICING_SNAPSHOT_DATE;
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      setTimeout(() => els.toast.classList.remove("show"), 1800);
+    }
+
+    function getRunpodRateKey(tier) {
+      return tier === "80gb" ? "runpodCommunity80Hr" : tier === "48gb" ? "runpodCommunity48Hr" : "runpodCommunity24Hr";
+    }
+    function getRunninghubRateKey(tier) {
+      return tier === "80gb" ? "runninghub80Hr" : tier === "48gb" ? "runninghub48Hr" : "runninghub24Hr";
+    }
+
+    function renderPresets() {
+      els.presetBar.innerHTML = "";
+      for (const p of Object.values(PRESETS)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-btn" + (state.presetId === p.id ? " active" : "");
+        btn.innerHTML = `<div class="preset-title">${p.name}</div><div class="preset-desc">${p.description}</div>`;
+        btn.addEventListener("click", () => {
+          Object.assign(state, p, { presetId: p.id, rates: { ...DEFAULT_RATES } });
+          syncInputsFromState();
+          render();
+        });
+        els.presetBar.appendChild(btn);
+      }
+    }
+
+    function syncInputsFromState() {
+      els.monthlyOutputs.value = Math.min(25000, state.monthlyOutputs);
+      els.monthlyOutputsNum.value = state.monthlyOutputs;
+      els.secondsPerOutput.value = Math.min(300, state.secondsPerOutput);
+      els.secondsPerOutputNum.value = state.secondsPerOutput;
+      els.vramTier.value = state.vramTier;
+      els.megapixels.value = state.megapixels;
+      els.podIdleOverheadPct.value = state.podIdleOverheadPct;
+      els.sessionsPerMonth.value = state.sessionsPerMonth;
+      els.storageGb.value = state.storageGb;
+      els.apiSupported.checked = state.apiSupported;
+      els.localGpuCapexUsd.value = state.localGpuCapexUsd;
+      els.amortizationMonths.value = state.amortizationMonths;
+      els.localGpuWatts.value = state.localGpuWatts;
+      els.electricityPerKwhUsd.value = state.electricityPerKwhUsd;
+      els.falPerMpUsd.value = state.falPerMpUsd;
+      els.replicatePerOutputUsd.value = state.replicatePerOutputUsd;
+      els.runpodRateOverride.value = state.rates[getRunpodRateKey(state.vramTier)];
+      els.runninghubRateOverride.value = state.rates[getRunninghubRateKey(state.vramTier)];
+    }
+
+    function buildShareUrl() {
+      const params = new URLSearchParams({
+        p: state.presetId,
+        n: String(state.monthlyOutputs),
+        s: String(state.secondsPerOutput),
+        v: state.vramTier,
+        mp: String(state.megapixels),
+        idle: String(state.podIdleOverheadPct),
+        sess: String(state.sessionsPerMonth),
+        gb: String(state.storageGb),
+        api: state.apiSupported ? "1" : "0",
+      });
+      return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    }
+
+    function loadFromQuery() {
+      const q = new URLSearchParams(window.location.search);
+      const pid = q.get("p");
+      if (pid && PRESETS[pid]) {
+        Object.assign(state, PRESETS[pid], { presetId: pid });
+      }
+      if (q.has("n")) state.monthlyOutputs = Number(q.get("n"));
+      if (q.has("s")) state.secondsPerOutput = Number(q.get("s"));
+      if (q.has("v")) state.vramTier = q.get("v");
+      if (q.has("mp")) state.megapixels = Number(q.get("mp"));
+      if (q.has("idle")) state.podIdleOverheadPct = Number(q.get("idle"));
+      if (q.has("sess")) state.sessionsPerMonth = Number(q.get("sess"));
+      if (q.has("gb")) state.storageGb = Number(q.get("gb"));
+      if (q.has("api")) state.apiSupported = q.get("api") === "1";
+    }
+
+    let lastResult = null;
+
+    function render() {
+      renderPresets();
+      els.vOutputs.textContent = `${Number(state.monthlyOutputs).toLocaleString()} / mo`;
+      els.vSec.textContent = `${state.secondsPerOutput}s`;
+      els.vIdle.textContent = `+${state.podIdleOverheadPct}%`;
+
+      const res = calculateCosts(state);
+      lastResult = res;
+
+      const { summary, rows } = res;
+      els.kpiWinner.textContent = `$${summary.cheapestOverall.monthlyUsd.toFixed(2)}/mo`;
+      els.kpiWinnerName.textContent = `${summary.cheapestOverall.name} ($${summary.cheapestOverall.perOutputUsd.toFixed(4)}/out)`;
+      els.kpiActiveHrs.textContent = `${summary.activeComputeHours.toFixed(1)} hrs/mo`;
+      els.kpiPodHrs.textContent = `Rented Pod billed: ${summary.podBilledHours.toFixed(1)} hrs/mo`;
+
+      if (summary.breakEvenMonths) {
+        els.kpiBreakEven.textContent = `${summary.breakEvenMonths.toFixed(1)} mos`;
+        els.kpiPowerOnly.textContent = `vs ${summary.cheapestCloud.name} (power $${summary.electricityUsd.toFixed(2)}/mo)`;
+      } else {
+        els.kpiBreakEven.textContent = "Cloud Wins";
+        els.kpiPowerOnly.textContent = `Volume too low to pay off $${state.localGpuCapexUsd} GPU`;
+      }
+
+      const maxCost = Math.max(...rows.map((r) => r.monthlyUsd), 0.01);
+      els.resultsBody.innerHTML = "";
+
+      rows.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        if (idx === 0) tr.className = "winner";
+
+        const pInfo = row.providerKey ? PROVIDER_LINKS[row.providerKey] : null;
+        let linkHtml = "";
+        if (pInfo) {
+          const href = pInfo.affiliateUrl || pInfo.pricingUrl;
+          const tag = pInfo.affiliateUrl ? ` (${pInfo.disclosure})` : " (Official Pricing)";
+          linkHtml = `<div class="note"><a href="${href}" target="_blank" rel="noopener noreferrer">Check ${pInfo.label} rates ↗</a><span>${tag}</span></div>`;
+        }
+
+        const pct = Math.max(4, Math.min(100, (row.monthlyUsd / maxCost) * 100));
+        tr.innerHTML = `
+          <td>
+            <div style="font-weight:700">${row.name}</div>
+            <div>
+              ${idx === 0 ? '<span class="pill best">#1 Lowest Monthly</span> ' : ""}
+              <span class="pill">${row.category}</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+            <div class="note">${row.notes}</div>
+          </td>
+          <td class="num">
+            <div style="font-weight:800;font-size:15px">$${row.monthlyUsd.toFixed(2)}</div>
+            <div class="note">${row.billedHours > 0 ? row.billedHours.toFixed(1) + "h billed" : "per output"}</div>
+          </td>
+          <td class="num">$${row.perOutputUsd.toFixed(4)}</td>
+          <td>
+            <div>${row.rateLabel}</div>
+            ${linkHtml}
+          </td>
+        `;
+        els.resultsBody.appendChild(tr);
+      });
+    }
+
+    function bindNum(el, key, mirrorEl = null) {
+      el.addEventListener("input", () => {
+        state[key] = Number(el.value);
+        if (mirrorEl) mirrorEl.value = el.value;
+        render();
+      });
+    }
+
+    bindNum(els.monthlyOutputs, "monthlyOutputs", els.monthlyOutputsNum);
+    bindNum(els.monthlyOutputsNum, "monthlyOutputs", els.monthlyOutputs);
+    bindNum(els.secondsPerOutput, "secondsPerOutput", els.secondsPerOutputNum);
+    bindNum(els.secondsPerOutputNum, "secondsPerOutput", els.secondsPerOutput);
+    bindNum(els.megapixels, "megapixels");
+    bindNum(els.podIdleOverheadPct, "podIdleOverheadPct");
+    bindNum(els.sessionsPerMonth, "sessionsPerMonth");
+    bindNum(els.storageGb, "storageGb");
+    bindNum(els.localGpuCapexUsd, "localGpuCapexUsd");
+    bindNum(els.amortizationMonths, "amortizationMonths");
+    bindNum(els.localGpuWatts, "localGpuWatts");
+    bindNum(els.electricityPerKwhUsd, "electricityPerKwhUsd");
+    bindNum(els.falPerMpUsd, "falPerMpUsd");
+    bindNum(els.replicatePerOutputUsd, "replicatePerOutputUsd");
+
+    els.vramTier.addEventListener("change", () => {
+      state.vramTier = els.vramTier.value;
+      els.runpodRateOverride.value = state.rates[getRunpodRateKey(state.vramTier)];
+      els.runninghubRateOverride.value = state.rates[getRunninghubRateKey(state.vramTier)];
+      render();
+    });
+
+    els.apiSupported.addEventListener("change", () => {
+      state.apiSupported = els.apiSupported.checked;
+      render();
+    });
+
+    els.runpodRateOverride.addEventListener("input", () => {
+      state.rates[getRunpodRateKey(state.vramTier)] = Number(els.runpodRateOverride.value);
+      render();
+    });
+    els.runninghubRateOverride.addEventListener("input", () => {
+      state.rates[getRunninghubRateKey(state.vramTier)] = Number(els.runninghubRateOverride.value);
+      render();
+    });
+
+    els.copyMdBtn.addEventListener("click", async () => {
+      if (!lastResult) return;
+      const md = buildMarkdownReport(lastResult, buildShareUrl());
+      await navigator.clipboard.writeText(md);
+      showToast("Reddit Markdown table copied!");
+    });
+
+    els.copyUrlBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(buildShareUrl());
+      showToast("Scenario link copied!");
+    });
+
+    els.resetBtn.addEventListener("click", () => {
+      Object.assign(state, PRESETS.flux_dev_1mp, { presetId: "flux_dev_1mp", rates: { ...DEFAULT_RATES } });
+      syncInputsFromState();
+      render();
+      showToast("Reset to defaults");
+    });
+
+    loadFromQuery();
+    syncInputsFromState();
+    render();
+  </script>
+</body>
+</html>
